@@ -12,18 +12,46 @@ python3-augeas:
     - retry:
         attempts: 5
 
+{%- set salt_manages = 'Tumbleweed' not in grains['oscodename'] and grains['osmajorrelease']|int < 16 %}
+{%- set crashkernel = ('crashkernel=307M,high crashkernel=72M,low' if grains['osarch'] == 'x86_64' else 'crashkernel=307M') if salt_manages else '' %}
+# salt's own "+=" lines from earlier runs reserve nothing because a base
+# assignment written later in the file wins when it is sourced. The XEN base
+# assignment is left alone: no minion installs xen-kernel, and mania and
+# openqaw5-xen carry a tuned crashkernel=<size>\<limit range there.
 /etc/default/grub:
-  file.append:
-    - text:
-{%- for config_line in ['GRUB_CMDLINE_LINUX_DEFAULT', 'GRUB_CMDLINE_XEN_DEFAULT'] %}
-      - '{{ config_line }}+=" crashkernel=307M"'
-{%- endfor %}
+  file.replace:
+    - pattern: '^GRUB_CMDLINE_(?:LINUX|XEN)_DEFAULT\+=" crashkernel=[^"]*"\n'
+    - repl: ''
+{%- if salt_manages %}
+grub-crashkernel:
+  file.replace:
+    - name: /etc/default/grub
+    # a base assignment that already carries a crashkernel token keeps it: on
+    # openqaw5-xen that is crashkernel=113M,high crashkernel=72M,low, sized for
+    # its 3G RAM where salt's 307M would reserve a tenth of it
+    - pattern: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!crashkernel=).)*)"$'
+    - repl: 'GRUB_CMDLINE_LINUX_DEFAULT="\1 {{ crashkernel }}"'
+{%- else %}
+# the kdump package owns the parameter here: kdumptool writes the vendor sizes
+# into the bootloader, so salt writes none and lets the tool run after every
+# grub2-mkconfig, including the one from openqa/worker.sls
+kdumptool-commandline-update:
+  cmd.run:
+    - name: 'kdumptool commandline -c -U'
+    - require:
+      - cmd: update grub config with crashkernel setting
+    - order: last
+    - unless: 'kdumptool commandline -c'
+{%- endif %}
 
 update grub config with crashkernel setting:
   cmd.run:
     - name: 'grub2-mkconfig -o /boot/grub2/grub.cfg'
     - onchanges:
       - file: /etc/default/grub
+{%- if salt_manages %}
+      - file: grub-crashkernel
+{%- endif %}
     - onlyif: grub2-probe /boot
 
 /etc/systemd/system/check-for-kernel-crash.service:

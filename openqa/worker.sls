@@ -1,4 +1,5 @@
 {% from 'openqa/worker_packages.sls' import worker_packages, worker_package_versions with context %}
+{% from 'kdump.sls' import crashkernel %}
 {% if grains['osarch'] == 'x86_64' %}
 {% set serial_tty_default = "ttyS1,115200" %}
 {% elif grains['osarch'] == 'aarch64' %}
@@ -325,7 +326,7 @@ grub-conf-cmdline:
   file.replace:
     - name: /etc/default/grub
     - pattern: '^GRUB_CMDLINE_LINUX_DEFAULT=.*$'
-    - repl: 'GRUB_CMDLINE_LINUX_DEFAULT="{{ ttyconsolearg }} nospec {{ nested_kvm_args }} nvme-core.multipath=0 {{ additional_linux_cmdline_args }}"'
+    - repl: 'GRUB_CMDLINE_LINUX_DEFAULT="{{ ttyconsolearg }} nospec {{ nested_kvm_args }} nvme-core.multipath=0 {{ additional_linux_cmdline_args }} {{ crashkernel }}"'
     - append_if_not_found: True
 
 grub-conf-serial-cmd:
