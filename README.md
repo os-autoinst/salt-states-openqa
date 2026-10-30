@@ -102,6 +102,49 @@ Remove a worker host:
 salt-key -y -d openqaworker13.suse.de
 ```
 
+### Taking machines out of production / maintenance mode
+
+When a host needs debugging, hardware maintenance, or is temporarily offline, do **not** delete its key with `salt-key -d`. Instead, mark it in maintenance mode so it remains manageable with Salt while being excluded from automated deployment pipelines (`deploy.yml`) and highstate worker runs.
+
+#### Set maintenance mode
+
+From the Salt master:
+```sh
+sudo salt <minion> grains.setval maintenance True
+```
+Or locally on the minion:
+```sh
+sudo touch /etc/salt/maintenance
+# or: sudo salt-call grains.setval maintenance True
+```
+
+#### Apply targeted fixes while in maintenance
+
+Targeted state applications remain fully functional:
+```sh
+sudo salt <minion> state.apply <state>
+```
+
+#### Verify deployment pipeline targeting
+
+Check which hosts will be included in automated deployment runs:
+```sh
+sudo salt -C '* and not G@maintenance:True' test.ping
+```
+
+#### Resume production
+
+From the Salt master:
+```sh
+sudo salt <minion> grains.delval maintenance destructive=True
+sudo salt <minion> file.remove /etc/salt/maintenance
+```
+Or locally on the minion:
+```sh
+sudo rm -f /etc/salt/maintenance
+sudo salt-call grains.delval maintenance destructive=True
+```
+
 ### Add salt manage package locks
 
 Add a new file to [our pillars](https://gitlab.suse.de/openqa/salt-pillars-openqa/-/tree/master/packages/locks) expanding the existing `locked_packages`-list.
