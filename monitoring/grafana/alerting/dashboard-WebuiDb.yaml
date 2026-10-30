@@ -82,6 +82,8 @@ groups:
                 * Consider restarting the openQA web UI service and/or nginx
 
                 Also see https://progress.opensuse.org/issues/73633
+
+                If OSD is temporarily slow, follow the "monitor" steps in https://gitlab.suse.de/suse/wiki/-/blob/main/openqa.md?ref_type=heads#administration (includes checking the hypervisor).
           labels:
             __contacts__: '"osd-admins"'
             rule_uid: IeChie2He
@@ -391,6 +393,8 @@ groups:
             __alertId__: "296"
             __dashboardUid__: WebuiDb
             __panelId__: "25"
+            message: |-
+                If OSD is temporarily slow, follow the "monitor" steps in https://gitlab.suse.de/suse/wiki/-/blob/main/openqa.md?ref_type=heads#administration (includes checking the hypervisor).
           labels:
             __contacts__: '"osd-admins"'
             rule_uid: Ji0h5mfVz
@@ -844,6 +848,10 @@ groups:
             __alertId__: "294"
             __dashboardUid__: WebuiDb
             __panelId__: "78"
+            message: |-
+                The HTTP response time of https://openqa.suse.de/tests exceeded the alert threshold.
+
+                If OSD is temporarily slow, follow the "monitor" steps in https://gitlab.suse.de/suse/wiki/-/blob/main/openqa.md?ref_type=heads#administration (includes checking the hypervisor).
           labels:
             __contacts__: '"osd-admins"'
             rule_uid: tm0h5mf4k
@@ -1489,6 +1497,8 @@ groups:
           annotations:
             __dashboardUid__: WebuiDb
             __panelId__: "158"
+            message: |-
+                If OSD is temporarily slow, follow the "monitor" steps in https://gitlab.suse.de/suse/wiki/-/blob/main/openqa.md?ref_type=heads#administration (includes checking the hypervisor).
           labels: {}
           isPaused: false
     - orgId: 1
