@@ -42,19 +42,7 @@
      "color": {
       "mode": "thresholds"
      },
-     "mappings": [
-      {
-       "type": "value",
-       "options": {
-        "": {
-         "index": 0,
-         "text": "none",
-         "color": "green"
-        }
-       }
-      }
-     ],
-     "noValue": "NO DATA",
+     "noValue": "none",
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -68,7 +56,50 @@
       "align": "center"
      }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "module"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "openQA failure",
+          "url": "https://openqa.opensuse.org/tests/${__data.fields[\"job_id\"]}#step/${__value.text}/${__data.fields[\"step\"]}",
+          "targetBlank": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "job_id"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "step"
+      },
+      "properties": [
+       {
+        "id": "custom.hidden",
+        "value": true
+       }
+      ]
+     }
+    ]
    },
    "gridPos": {
     "h": 6,
@@ -87,7 +118,7 @@
       "type": "influxdb",
       "uid": "000000001"
      },
-     "query": "SELECT last(\"new_failure_names\") FROM \"binary_coverage_status\" WHERE \"instance\" = 'o3' AND time > now() - 3h",
+     "query": "SELECT last(\"job_id\") AS \"job_id\", last(\"step\") AS \"step\" FROM \"binary_coverage_failure\" WHERE \"instance\" = 'o3' AND time > now() - 90m GROUP BY \"module\"",
      "rawQuery": true,
      "refId": "A",
      "resultFormat": "table"
@@ -100,9 +131,6 @@
      "options": {
       "excludeByName": {
        "Time": true
-      },
-      "renameByName": {
-       "last": "Modules"
       }
      }
     }
