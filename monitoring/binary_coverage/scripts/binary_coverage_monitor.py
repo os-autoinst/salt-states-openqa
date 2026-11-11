@@ -224,6 +224,23 @@ def _image_data(aggregate):
     }
 
 
+def _failed_steps(details):
+    """First failing step of every failed module, for deep links."""
+    steps = {}
+    for tr in _testresults(details):
+        if tr.get("result") != "failed":
+            continue
+        entries = tr.get("details") or []
+        failed = [d.get("num") for d in entries if d.get("result") == "fail"]
+        if failed:
+            steps[tr.get("name")] = int(failed[0])
+        else:
+            nums = [d.get("num") for d in entries if isinstance(d.get("num"), int)]
+            if nums:
+                steps[tr.get("name")] = int(max(nums))
+    return steps
+
+
 def classify_job(job, details, aggregate, test_git_hash=None):
     results = {}
     for tr in _testresults(details):
@@ -253,6 +270,7 @@ def classify_job(job, details, aggregate, test_git_hash=None):
         "setup_ok": 1 if setup_ok else 0,
         "aggregate_missing": bool(modules_ok and not report_ok),
         "failed_set": failed_set,
+        "failed_steps": _failed_steps(details),
         "modules_passed": modules_passed,
         "modules_failed": modules_failed,
         "snapshot": snapshot or "",
@@ -600,6 +618,16 @@ def collect_instance(instance, cfg, now, fetch, write):
                 save(int(job["id"]), entry)
         else:
             classified = entry["classified"]
+            if "failed_steps" not in classified:
+                try:
+                    classified["failed_steps"] = _failed_steps(
+                        fetch_details(instance, job["id"], fetch)
+                    )
+                    save(int(job["id"]), entry)
+                except Exception as exc:
+                    sys.stderr.write(
+                        "%s: no failure steps for job %s: %s\n" % (name, job["id"], exc)
+                    )
             if not classified.get("test_git_hash") and classified.get("report_ok"):
                 classified["test_git_hash"] = fetch_vars(
                     instance, job["id"], fetch
@@ -691,6 +719,18 @@ def collect_instance(instance, cfg, now, fetch, write):
                     {"instance": name, "image": image},
                     fields,
                     latest_ok["t_finished_epoch"] * 10**9,
+                )
+            )
+
+    latest = eligible[-1] if eligible else None
+    if latest and latest.get("report_ok"):
+        steps = latest.get("failed_steps") or {}
+        for module in latest.get("new_failures") or []:
+            lines.append(
+                format_line(
+                    "binary_coverage_failure",
+                    {"instance": name, "module": module},
+                    {"job_id": latest["job_id"], "step": int(steps.get(module, 1))},
                 )
             )
 
