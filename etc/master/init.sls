@@ -47,3 +47,8 @@ nfs-server:
 /etc/tmpfiles.d/openqa-staging.conf:
   file.managed:
     - source: salt://etc/master/tmpfiles.d/openqa-staging.conf
+
+/etc/security/limits.d/90-user-filesize.conf:
+  file.managed:
+    - source: salt://etc/master/limits.d/90-user-filesize.conf
+    - makedirs: True
