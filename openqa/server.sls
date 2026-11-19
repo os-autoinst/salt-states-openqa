@@ -37,6 +37,12 @@ osd_fstab:
   cmd.run:
     - onchanges:
       - file: /etc/fstab
+
+'mount -o remount /tmp':
+  cmd.run:
+    - onlyif: mountpoint -q /tmp
+    - onchanges:
+      - file: /etc/fstab
 {%- endif %}
 
 /etc/motd:

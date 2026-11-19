@@ -4,6 +4,7 @@ sysfs   /sys              sysfs   noauto          0 0
 debugfs /sys/kernel/debug debugfs noauto          0 0
 usbfs   /proc/bus/usb     usbfs   noauto          0 0
 tmpfs   /run              tmpfs   noauto          0 0
+tmpfs   /tmp              tmpfs   mode=1777,strictatime,nosuid,nodev,size=8G 0 0
 
 # 7116dc72-ebc8-4b21-8847-b9f31dc95229 -> vda1
 # ssd storage "expensive+fast"
