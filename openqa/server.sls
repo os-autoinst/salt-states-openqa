@@ -45,6 +45,17 @@ osd_fstab:
       - file: /etc/fstab
 {%- endif %}
 
+{%- if not grains.get('noservices', False) %}
+/var/lib/openqa/share/staging:
+  file.directory:
+    - user: geekotest
+    - group: nogroup
+    - mode: "1777"
+    - makedirs: True
+    - require:
+      - user: geekotest
+{%- endif %}
+
 /etc/motd:
   file.managed:
     - contents: |
