@@ -1,0 +1,225 @@
+---
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: salt_minions
+    folder: Salt
+    interval: 1m
+    rules:
+      - uid: 4b1e8f2a-8c3d-4f7a-9d21-6a5b8c0e3f14
+        title: Salt minion unreachable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 7200
+              to: 0
+            datasourceUid: "000000001"
+            model:
+              alias: $tag_minion
+              groupBy:
+                - params:
+                    - $__interval
+                  type: time
+                - params:
+                    - minion::tag
+                  type: tag
+                - params:
+                    - "null"
+                  type: fill
+              interval: 5m
+              intervalMs: 300000
+              maxDataPoints: 43200
+              measurement: salt_minion_reachable
+              orderByTime: ASC
+              policy: default
+              refId: A
+              resultFormat: time_series
+              select:
+                - - params:
+                      - value
+                    type: field
+                  - params: []
+                    type: last
+              tags: []
+          - refId: B
+            relativeTimeRange:
+              from: 7200
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: []
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 300000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            relativeTimeRange:
+              from: 7200
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 300000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: KeepLast
+        for: 90m
+        annotations:
+          description: >-
+            A salt minion did not answer the hourly probe for more than 90
+            minutes, i.e. two consecutive probes. Deploy pipelines cannot reach
+            it while every other alert stays quiet, so check
+            `salt <minion> test.ping`, the power state and `salt-minion.service`
+            on the host. Silence the rule for hosts that are intentionally
+            offline. A dead collector is reported by the "Salt minion
+            reachability check stale" rule instead.
+          summary: Salt minion {{ $labels.minion }} unreachable from {{ $labels.host }}
+        labels:
+          __contacts__: '"osd-admins"'
+          rule_uid: 4b1e8f2a-8c3d-4f7a-9d21-6a5b8c0e3f14
+        isPaused: false
+      - uid: 8c2f5b71-3d94-4a6e-b0f7-2e6d4c9a1b53
+        title: Salt minion reachability check stale
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 14400
+              to: 0
+            datasourceUid: "000000001"
+            model:
+              alias: $tag_host
+              groupBy:
+                - params:
+                    - $__interval
+                  type: time
+                - params:
+                    - host::tag
+                  type: tag
+                - params:
+                    - "null"
+                  type: fill
+              interval: 5m
+              intervalMs: 300000
+              maxDataPoints: 43200
+              measurement: salt_minions
+              orderByTime: ASC
+              policy: default
+              refId: A
+              resultFormat: time_series
+              select:
+                - - params:
+                      - total
+                    type: field
+                  - params: []
+                    type: last
+              tags: []
+          - refId: B
+            relativeTimeRange:
+              from: 14400
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: []
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 300000
+              maxDataPoints: 43200
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            relativeTimeRange:
+              from: 14400
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 300000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: Alerting
+        execErrState: KeepLast
+        for: 15m
+        annotations:
+          description: >-
+            The salt minion reachability collector on a salt master produced no
+            heartbeat for more than four hourly probes, or it reports an empty
+            fleet. Check `systemctl status telegraf` and the telegraf log on
+            `{{ $labels.host }}`, that `/etc/telegraf/scripts/salt_minions_up.sh`
+            runs, that `jq` exists, and that `salt '*' test.ping` works from
+            there.
+          summary: Salt minion reachability collector on {{ $labels.host }} is stale
+        labels:
+          __contacts__: '"osd-admins"'
+          rule_uid: 8c2f5b71-3d94-4a6e-b0f7-2e6d4c9a1b53
+        isPaused: false

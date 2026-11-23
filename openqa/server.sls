@@ -24,6 +24,7 @@ server.packages:
       - rsync  # for rsyncd
       - logwarn
       - ripgrep # for https://github.com/os-autoinst/openqa-logwarn
+      - jq # for the salt minion reachability telegraf collector
 
 osd_fstab:
   file.managed:
@@ -274,6 +275,27 @@ openqa_user_ssh:
     - group: root
     - mode: "0600"
     - makedirs: True
+    - require:
+      - pkg: server.packages
+      - file: /etc/telegraf/scripts/salt_minions_up.sh
+
+/etc/telegraf/scripts/salt_minions_up.sh:
+  file.managed:
+    - source: salt://monitoring/telegraf/scripts/salt_minions_up.sh
+    - user: root
+    - group: root
+    - mode: "0755"
+    - makedirs: True
+    - require:
+      - pkg: server.packages
+      - file: /etc/telegraf/scripts/salt_minions_up.jq
+
+/etc/telegraf/scripts/salt_minions_up.jq:
+  file.managed:
+    - source: salt://monitoring/telegraf/scripts/salt_minions_up.jq
+    - user: root
+    - group: root
+    - mode: "0644"
     - require:
       - pkg: server.packages
 
