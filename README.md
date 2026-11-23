@@ -152,6 +152,76 @@ An example for such an entry can be found [here](https://gitlab.suse.de/openqa/s
 
 Our states will [ensure](https://gitlab.suse.de/openqa/salt-states-openqa/-/blob/master/openqa/auto-update.sh) this lock is in place and will take care of e.g. locking subsequent patches which would conflict with this salt managed lock.
 
+### Handling and uploading large assets to OSD
+
+When uploading multi-gigabyte assets (such as QCOW2 images or ISOs) to OSD
+(`openqa.suse.de`), observe the following storage constraints:
+
+- **/tmp is a tmpfs (RAM-backed)**: On Leap 16.0, `/tmp` is mounted in memory
+  (`tmpfs`). To protect the system against Out-Of-Memory (OOM) conditions affecting
+  PostgreSQL and openQA services, we cap `/tmp` in our Salt recipes to a limited
+  size. Staging large assets in `/tmp` will exhaust this space and fail or risk
+  driving the system into OOM.
+- **/home has limited space**: `/home` is backed by a dedicated loopback
+  image (`/srv/homes.img`) intentionally restricted in size to prevent filling
+  the root filesystem (`/dev/vda1`).
+- **/var/lib/openqa/share**: Backed by disk storage (`/assets`), which provides
+  ample capacity for openQA assets.
+
+#### Method 1: Direct remote streaming via rsync (Recommended)
+
+From your local machine, stream the file directly to its final destination using
+your sudo privileges to write as `geekotest`, starting from standard `rsync -aHP`
+with adjustments:
+
+```sh
+rsync -aHPS --no-owner --no-group --rsync-path="sudo -n -u geekotest rsync" my_image.qcow2 <username>@openqa.suse.de:/var/lib/openqa/share/factory/hdd/
+```
+
+- `-aHP`: standard archive mode with hard links, partial transfer, and progress.
+- `-S` (`--sparse`): handles sparse files efficiently (essential for QCOW2).
+- `--no-owner --no-group`: overrides the `-o -g` included in `-a`, avoiding errors
+  from trying to chown to your local UID/GID on the remote host.
+- `--rsync-path="sudo -n -u geekotest rsync"`: runs the remote receiver directly
+  as `geekotest`, ensuring proper permissions without root SSH access.
+- Avoids intermediate disk copies and avoids buffering large files in RAM.
+
+#### Method 2: Server-side pull (Alternative)
+
+If the asset is already hosted on an internal HTTP server, IBS/OBS, or an
+SSH-accessible host, pull it directly on OSD as `geekotest`:
+
+```sh
+# HTTP/HTTPS download
+sudo -u geekotest curl -fLC - --retry 3 -O --output-dir /var/lib/openqa/share/factory/hdd/ https://.../my_image.qcow2
+
+# Pull from remote SSH server
+sudo -H -u geekotest rsync -aHP --no-owner --no-group user@remote.host:/path/to/my_image.qcow2 /var/lib/openqa/share/factory/hdd/
+```
+
+#### Method 3: Dedicated staging scratch area
+
+If an asset requires local preprocessing (e.g. `qemu-img convert`), inspection,
+or checksum verification before deployment:
+
+1. Copy the asset into `/var/lib/openqa/share/staging/` (mode 1777, located on `/assets`)
+   as `geekotest` (e.g. using `sudo -u geekotest ...`), otherwise the directory's
+   sticky bit blocks `geekotest` from moving it later.
+2. Move it to the final destination as `geekotest` and ensure readable permissions:
+   ```sh
+   sudo -u geekotest mv /var/lib/openqa/share/staging/my_image.qcow2 /var/lib/openqa/share/factory/hdd/
+   sudo -u geekotest chmod 644 /var/lib/openqa/share/factory/hdd/my_image.qcow2
+   ```
+
+*Notes:*
+- Moving within `/var/lib/openqa/share` (`staging` to `factory/hdd`) is an
+  instantaneous zero-copy atomic inode rename.
+- Moving to `factory/hdd/fixed/` or `factory/iso/fixed/` targets a separate bind
+  mount on `/space-slow` (btrfs), which performs a cross-filesystem copy.
+- Files in `/var/lib/openqa/share/staging/` older than the retention period
+  configured in Salt (`etc/master/tmpfiles.d/openqa-staging.conf`) are
+  automatically pruned by `systemd-tmpfiles`.
+
 ## Testing
 
 ### Local test deployment

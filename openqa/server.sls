@@ -37,6 +37,23 @@ osd_fstab:
   cmd.run:
     - onchanges:
       - file: /etc/fstab
+
+'mount -o remount /tmp':
+  cmd.run:
+    - onlyif: mountpoint -q /tmp
+    - onchanges:
+      - file: /etc/fstab
+{%- endif %}
+
+{%- if not grains.get('noservices', False) %}
+/var/lib/openqa/share/staging:
+  file.directory:
+    - user: geekotest
+    - group: nogroup
+    - mode: "1777"
+    - makedirs: True
+    - require:
+      - user: geekotest
 {%- endif %}
 
 /etc/motd:

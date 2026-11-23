@@ -44,3 +44,6 @@ nfs-server:
 /etc/tmpfiles.d/fs-var-tmp.conf:
   file.managed:
     - source: salt://etc/master/tmpfiles.d/fs-var-tmp.conf
+/etc/tmpfiles.d/openqa-staging.conf:
+  file.managed:
+    - source: salt://etc/master/tmpfiles.d/openqa-staging.conf
