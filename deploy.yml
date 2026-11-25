@@ -103,7 +103,13 @@ deploy:
         '
         exit $status
       fi
-  after_script:
+
+deploy_logs:
+  extends: .defaults
+  stage: deploy
+  needs:
+    - deploy
+  script:
     - *setup_script
     - scp $TARGET:salt_\*.log . || true
     - scp $TARGET:salt_highstate_stdout.log . || true
