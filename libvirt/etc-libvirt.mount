@@ -11,7 +11,7 @@ DefaultDependencies=No
 What=/dev/drbd0
 Where=/etc/libvirt
 Type=btrfs
-Options=defaults,subvol=libvirt-configs
+Options=defaults,subvol=libvirt-configs,nodiscard
 
 [Install]
 WantedBy=multi-user.target
