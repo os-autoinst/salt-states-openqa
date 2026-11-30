@@ -22,6 +22,7 @@ python3-augeas:
   file.replace:
     - pattern: '^GRUB_CMDLINE_(?:LINUX|XEN)_DEFAULT\+=" crashkernel=[^"]*"\n'
     - repl: ''
+    - ignore_if_missing: True  # not all roles install grub, e.g. the CI test containers
 {%- if salt_manages %}
 grub-crashkernel:
   file.replace:
@@ -31,6 +32,7 @@ grub-crashkernel:
     # its 3G RAM where salt's 307M would reserve a tenth of it
     - pattern: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!crashkernel=).)*)"$'
     - repl: 'GRUB_CMDLINE_LINUX_DEFAULT="\1 {{ crashkernel }}"'
+    - ignore_if_missing: True  # not all roles install grub, e.g. the CI test containers
 {%- else %}
 # the kdump package owns the parameter here: kdumptool writes the vendor sizes
 # into the bootloader, so salt writes none and lets the tool run after every

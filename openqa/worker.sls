@@ -316,11 +316,12 @@ btrfs-nocow:
 {%   set nested_kvm_args = '' %}
 {% endif %}
 grub-conf-terminal:
-  file.replace:  # not using augeas here and below as it cannot handle the "+="-syntax used in kdump.sls
+  file.replace:  # plain replacement keeps the surrounding assignments untouched
     - name: /etc/default/grub
     - pattern: '^GRUB_TERMINAL=.*$'
     - repl: 'GRUB_TERMINAL="serial console"'
     - append_if_not_found: True
+    - ignore_if_missing: True  # not all roles install grub, e.g. the CI test containers
 
 grub-conf-cmdline:
   file.replace:
@@ -328,6 +329,7 @@ grub-conf-cmdline:
     - pattern: '^GRUB_CMDLINE_LINUX_DEFAULT=.*$'
     - repl: 'GRUB_CMDLINE_LINUX_DEFAULT="{{ ttyconsolearg }} nospec {{ nested_kvm_args }} nvme-core.multipath=0 {{ additional_linux_cmdline_args }} {{ crashkernel }}"'
     - append_if_not_found: True
+    - ignore_if_missing: True  # not all roles install grub, e.g. the CI test containers
 
 grub-conf-serial-cmd:
   file.replace:
@@ -335,6 +337,7 @@ grub-conf-serial-cmd:
     - pattern: '^GRUB_SERIAL_COMMAND=.*$'
     - repl: 'GRUB_SERIAL_COMMAND="serial --unit=1 --speed=115200"'
     - append_if_not_found: True
+    - ignore_if_missing: True  # not all roles install grub, e.g. the CI test containers
 
 'grub2-mkconfig -o /boot/grub2/grub.cfg':
   cmd.run:
