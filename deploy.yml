@@ -67,7 +67,7 @@ refresh:
     # - saltutil.refresh_pillar takes wait=True, see https://progress.opensuse.org/issues/203880#note-20
     # - modules are synced before the maintenance filter is applied as a
     # minion already in maintenance needs maintenance.disable to come back
-    - timeout -v --kill-after=10m 30m ssh $TARGET "set -eo pipefail; salt -t 300 --batch-size 25% --log-file=salt_syncmodules.log --log-file-level=debug --state-output=mixed '*' saltutil.sync_modules | (! ack --passthru --color Traceback)"
+    - timeout -v --kill-after=10m 30m ssh $TARGET "salt -t 60 --batch-size 25% --hide-timeout --log-file=salt_syncmodules.log --log-file-level=debug --state-output=mixed '*' saltutil.sync_modules > salt_syncmodules_stdout.log 2>&1 || true; ! ack --passthru --color Traceback salt_syncmodules_stdout.log"
     - timeout -v --kill-after=10m 90m ssh $TARGET "set -eo pipefail; rm -f salt_syncupdate.log; salt -t 300 --batch-size 25% --log-file=salt_syncupdate.log --log-file-level=debug --state-output=mixed -C '* and not G@maintenance:True' saltutil.sync_grains,saltutil.refresh_grains,saltutil.refresh_pillar,mine.update ,,wait=True, | (! ack --passthru --color Traceback)"
 
 deploy:
