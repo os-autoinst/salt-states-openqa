@@ -538,7 +538,7 @@ groups:
       rules:
         - uid: ai0h5ifVk
           title: File systems alert
-          condition: F
+          condition: G
           data:
             - refId: A
               relativeTimeRange:
@@ -699,6 +699,36 @@ groups:
                         type: mean
                 tags: []
             - refId: F
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000001"
+              model:
+                alias: '/tmp: Used Percentage'
+                groupBy:
+                    - params:
+                        - $__interval
+                      type: time
+                    - params:
+                        - "null"
+                      type: fill
+                interval: 10s
+                intervalMs: 1000
+                maxDataPoints: 43200
+                orderByTime: ASC
+                policy: default
+                query: SELECT mean("used_percent") FROM "disk" WHERE ("host" = 'openqa' AND "path" = '/tmp') AND $timeFilter GROUP BY time($__interval) fill(null)
+                rawQuery: true
+                refId: F
+                resultFormat: time_series
+                select:
+                    - - params:
+                            - value
+                        type: field
+                      - params: []
+                        type: mean
+                tags: []
+            - refId: G
               datasourceUid: __expr__
               model:
                 conditions:
@@ -757,9 +787,20 @@ groups:
                             - E
                       reducer:
                         type: avg
+                    - evaluator:
+                        params:
+                            - 80
+                        type: gt
+                      operator:
+                        type: or
+                      query:
+                        params:
+                            - G
+                      reducer:
+                        type: avg
                 intervalMs: 1000
                 maxDataPoints: 43200
-                refId: F
+                refId: G
                 type: classic_conditions
           dashboardUid: WebuiDb
           panelId: 74
