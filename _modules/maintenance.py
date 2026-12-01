@@ -16,6 +16,8 @@ def enable(reason=None):
     __salt__["grains.setval"](GRAIN, True)
     if reason:
         __salt__["grains.setval"](REASON_GRAIN, reason)
+    else:
+        __salt__["grains.delval"](REASON_GRAIN, destructive=True)
     _marker().touch()
     return {"maintenance": True, "reason": reason}
 
