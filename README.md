@@ -157,7 +157,7 @@ The optional reason is recorded as grain `maintenance_reason`:
 ```sh
 sudo salt -C 'G@maintenance:True' grains.item maintenance_reason
 ```
-The module ships with `deploy.yml`; on a minion that has not synced it yet, sync first, then use the module. The sync is a separate invocation because the salt CLI only splits several functions when the first argument after the target contains a comma:
+The module ships with `deploy.yml`; on a minion that has not synced it yet, sync it first and call the module afterwards:
 ```sh
 sudo salt <minion> saltutil.sync_modules
 sudo salt <minion> maintenance.enable 'poo#211083'
