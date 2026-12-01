@@ -790,3 +790,181 @@ groups:
         labels:
           __contacts__: '"osd-admins"'
         isPaused: false
+  - folder: Salt
+    orgId: 1
+    name: Incomplete jobs (not restarted) of last 24h slope alert
+    interval: 10m
+    rules:
+      - uid: 91bc31a0-0fad-409b-b61b-4353f4b101bc
+        title: Incomplete jobs (not restarted) of last 24h slope alert
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 43800
+              to: 0
+            datasourceUid: "000000001"
+            model:
+              alias: Incompletes (not restarted) of last 24h
+              datasource:
+                type: influxdb
+                uid: "000000001"
+              groupBy:
+                - params:
+                    - $__interval
+                  type: time
+                - params:
+                    - 'null'
+                  type: fill
+              intervalMs: 1000
+              maxDataPoints: 43200
+              measurement: postgresql
+              orderByTime: ASC
+              policy: default
+              refId: A
+              resultFormat: time_series
+              select:
+                - - params:
+                      - incompletes_not_restarted_last_24h
+                    type: field
+                  - params: []
+                    type: distinct
+              tags: []
+          - refId: B
+            relativeTimeRange:
+              from: 43800
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: A - offset(A, 12h)
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+              type: math
+          - refId: C
+            relativeTimeRange:
+              from: 43800
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 40
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        dashboardUid: nRDab3Jiz
+        panelId: 17
+        noDataState: OK
+        execErrState: OK
+        for: 30m
+        annotations:
+          __dashboardUid__: nRDab3Jiz
+          __panelId__: "17"
+          description: |-
+            The incompletes (not restarted) of the last 24h grew by more than 40 within 12h.
+            A steadily growing backlog means incomplete jobs are not being restarted, either
+            because the restart pipeline fails or because the workers that should restart them
+            are broken. Check https://openqa.suse.de/admin/workers for broken or limited
+            workers first.
+        labels:
+          __contacts__: '"osd-admins"'
+        isPaused: false
+  - folder: Salt
+    orgId: 1
+    name: Incomplete jobs (not restarted) of last 24h sustained alert
+    interval: 10m
+    rules:
+      - uid: b092c3ba-4bff-4c90-834d-bb9f7ff5e8b9
+        title: Incomplete jobs (not restarted) of last 24h sustained alert
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: "000000001"
+            model:
+              alias: Incompletes (not restarted) of last 24h
+              datasource:
+                type: influxdb
+                uid: "000000001"
+              groupBy:
+                - params:
+                    - $__interval
+                  type: time
+                - params:
+                    - 'null'
+                  type: fill
+              intervalMs: 1000
+              maxDataPoints: 43200
+              measurement: postgresql
+              orderByTime: ASC
+              policy: default
+              refId: A
+              resultFormat: time_series
+              select:
+                - - params:
+                      - incompletes_not_restarted_last_24h
+                    type: field
+                  - params: []
+                    type: distinct
+              tags: []
+          - refId: B
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 80
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    type: last
+              refId: B
+              type: classic_conditions
+        dashboardUid: nRDab3Jiz
+        panelId: 17
+        noDataState: OK
+        execErrState: OK
+        for: 6h
+        annotations:
+          __dashboardUid__: nRDab3Jiz
+          __panelId__: "17"
+          description: |-
+            The incompletes (not restarted) of the last 24h stayed above 80 for 6h straight.
+            Transient crossings of that level are filtered by the long pending period; a
+            sustained backlog indicates incomplete jobs are not being restarted. Investigate
+            broken workers on https://openqa.suse.de/admin/workers .
+        labels:
+          __contacts__: '"osd-admins"'
+        isPaused: false
