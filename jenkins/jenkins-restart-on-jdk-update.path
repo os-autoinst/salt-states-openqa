@@ -1,0 +1,9 @@
+[Unit]
+Description=Restart Jenkins after the JDK it runs on has been updated
+
+[Path]
+PathChanged={{ jspawnhelper }}
+Unit=jenkins-restart-on-jdk-update.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Restart Jenkins to pick up an updated JDK
+After=jenkins.service
+
+[Service]
+Type=oneshot
+# Wait for a running zypper/libzypp transaction to finish so Jenkins does not
+# start on a partially installed JDK
+ExecStart=/bin/sh -c 'while pid=$$(cat /run/zypp.pid 2>/dev/null) && [ -n "$$pid" ] && kill -0 "$$pid" 2>/dev/null; do sleep 10; done'
+ExecStart=/usr/bin/systemctl try-restart jenkins.service
+TimeoutStartSec=3h
