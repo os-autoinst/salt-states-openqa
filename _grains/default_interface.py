@@ -43,7 +43,7 @@ def ip_addrs(interface=None, include_loopback=False, cidr=None, type=None):
 
 def default_interface():
     """Return the default network interface name from a machine based on its IPv4 configuration."""
-    grains = {'default_interface': None}
+    grains = {}
     # based on https://stackoverflow.com/a/6556951
     with open("/proc/net/route") as fh:
         for line in fh:
@@ -73,7 +73,9 @@ def default_nmconnection():
     nm_conn_grain = {}
     nw_backend = network_backend.network_backend()
     if nw_backend['network_backend'] == 'NetworkManager':
-        def_iface = default_interface()
-        nm_conn = _run_nmcli(['-g', 'GENERAL.CONNECTION', 'device', 'show', def_iface['default_interface']])
-        nm_conn_grain['default_nmconnection'] = nm_conn
+        default_iface = default_interface()
+        def_iface = default_iface.get('default_interface')
+        if def_iface:
+            nm_conn = _run_nmcli(['-g', 'GENERAL.CONNECTION', 'device', 'show', def_iface])
+            nm_conn_grain['default_nmconnection'] = nm_conn
     return nm_conn_grain

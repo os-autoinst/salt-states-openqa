@@ -7,7 +7,7 @@ def network_backend():
     '''
     grains = {}
     target_link = '/etc/systemd/system/network.service'
-    
+
     try:
         if os.path.islink(target_link):
             # Resolve the symlink (readlink)
@@ -15,10 +15,9 @@ def network_backend():
             # Get the filename and strip '.service' (basename -s .service)
             backend_name = os.path.basename(full_path)
             if backend_name.endswith('.service'):
-                backend_name = backend_name[:-8] # Remove '.service'
-            
+                backend_name = backend_name[:-len('.service')]
             grains['network_backend'] = backend_name
     except Exception:
         pass
-        
+
     return grains
