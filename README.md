@@ -151,12 +151,31 @@ When a host needs debugging, hardware maintenance, or is temporarily offline, do
 
 From the Salt master:
 ```sh
+sudo salt <minion> maintenance.enable 'poo#211083'
+```
+The optional reason is recorded as grain `maintenance_reason`:
+```sh
+sudo salt -C 'G@maintenance:True' grains.item maintenance_reason
+```
+The module ships with `deploy.yml`; on a minion that has not synced it yet, sync it first and call the module afterwards:
+```sh
+sudo salt <minion> saltutil.sync_modules
+sudo salt <minion> maintenance.enable 'poo#211083'
+```
+If the module sync is not possible, fall back to the grain or the marker file:
+```sh
 sudo salt <minion> grains.setval maintenance True
 ```
 Or locally on the minion:
 ```sh
 sudo touch /etc/salt/maintenance
 # or: sudo salt-call grains.setval maintenance True
+```
+
+#### Check maintenance state
+
+```sh
+sudo salt <minion> maintenance.status
 ```
 
 #### Apply targeted fixes while in maintenance
@@ -177,14 +196,16 @@ sudo salt -C '* and not G@maintenance:True' test.ping
 
 From the Salt master:
 ```sh
-sudo salt <minion> grains.delval maintenance destructive=True
-sudo salt <minion> file.remove /etc/salt/maintenance
+sudo salt <minion> maintenance.disable
 ```
-Or locally on the minion:
+This clears grain, reason and marker file. Or locally on the minion:
 ```sh
 sudo rm -f /etc/salt/maintenance
 sudo salt-call grains.delval maintenance destructive=True
+sudo salt-call grains.delval maintenance_reason destructive=True
 ```
+
+Maintenance mode only affects salt: openQA worker slots stay configured and keep accepting jobs, a manually triggered `state.highstate` still applies, and alerts are not silenced.
 
 ### Add salt manage package locks
 
