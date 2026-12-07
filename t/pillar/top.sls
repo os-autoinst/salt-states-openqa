@@ -13,3 +13,5 @@ base:
     - openqa.monitoring
   'G@roles:worker':
     - openqa.workerconf
+  'G@drbd_cluster:True':
+    - libvirt.drbd_cluster
