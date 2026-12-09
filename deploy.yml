@@ -90,7 +90,10 @@ deploy:
         echo "================================================================================"
         echo "!!! SALT DEPLOYMENT FAILED (status $status) !!!"
         echo "================================================================================"
-        ssh $TARGET '
+        case $status in
+          124|137|143) echo "!!! The last attempt was aborted by a timeout or signal; the highstate did not finish !!!" ;;
+        esac
+        timeout -v --kill-after=30s 5m ssh $TARGET '
           if [ -f salt_highstate_stdout.log ]; then
             echo "--- COMPILATION FAILURES ---"
             grep -A 10 -B 1 "Data failed to compile:" salt_highstate_stdout.log || echo "No compilation failures."
@@ -100,10 +103,13 @@ deploy:
             echo ""
             echo "--- SUMMARY OF FAILED MINIONS ---"
             grep -B 4 -A 4 "Failed:.*[1-9]" salt_highstate_stdout.log || echo "No failed minions in summary."
+            echo ""
+            echo "--- LAST 50 LINES OF salt_highstate_stdout.log ---"
+            tail -n 50 salt_highstate_stdout.log || true
           else
             echo "salt_highstate_stdout.log not found."
           fi
-        '
+        ' || echo "Collecting diagnostics failed (see the runner log)"
         exit $status
       fi
 
