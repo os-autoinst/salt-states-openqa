@@ -112,6 +112,7 @@ deploy_logs:
   stage: deploy
   needs:
     - deploy
+  when: always
   script:
     - *setup_script
     - scp $TARGET:salt_\*.log . || true
