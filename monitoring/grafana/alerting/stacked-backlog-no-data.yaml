@@ -42,8 +42,8 @@ groups:
                   value: '"QE Tools"'
                 - condition: AND
                   key: title
-                  operator: =
-                  value: '"Combined Backlog (dev+infra)"'
+                  operator: =~
+                  value: /Combined Backlog.*/
                 - condition: AND
                   key: status
                   operator: =
