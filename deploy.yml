@@ -116,6 +116,12 @@ deploy_logs:
     - *setup_script
     - scp $TARGET:salt_\*.log . || true
     - scp $TARGET:salt_highstate_stdout.log . || true
+    # extends does not deep-merge lists so we have to add our additional "changes" here
+    # also see https://docs.gitlab.com/ee/ci/yaml/yaml_optimization.html#merge-details for details
+    - if: $CI_PROJECT_NAMESPACE != "openqa"
+      when: never
+    # Collect logs even if the previous job (producing logs) failed
+    - when: always
 
 telegraf:
   extends: .defaults
