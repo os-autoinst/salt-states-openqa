@@ -1,3 +1,4 @@
+{% from 'openqa/worker_packages.sls' import worker_packages, worker_package_versions with context %}
 {% if grains['osarch'] == 'x86_64' %}
 {% set serial_tty_default = "ttyS1,115200" %}
 {% elif grains['osarch'] == 'aarch64' %}
@@ -43,43 +44,10 @@ worker.packages:
     - retry:  # some packages can change rapidly in our repos needing a retry as zypper does not do that
         attempts: 5
     - resolve_capabilities: True
-    - pkgs:
-      - openQA-worker
-      - xterm-console
-      - samba  # required by jobs using the setting QEMU_ENABLE_SMBD=1
-      - os-autoinst-openvswitch
-      - x3270 # for s390x backend
-      - icewm-lite # for localXvnc console
-      - xorg-x11-Xvnc # for localXvnc console
-      - xdotool # for ssh-x
-      - e2fsprogs # for chattr
-      - ipmitool # for ipmi backend and generalhw
-      - net-snmp # for generalhw backend
-      - libcap-progs # for TAPSCRIPT
-      - bridge-utils # for TAPSCRIPT and TAP support
-      {%- if salt['pkg.version_cmp'](grains['osrelease'], '15.6') <= 0 %}
-      - ffmpeg-4 # For VP9 support in os-autoinst; Leap <=15.6 has no newer ffmpeg
-      {%- else %}
-      - ffmpeg-7 # For VP9/AV-1 support in os-autoinst; bump explicitly once newer OS drops ffmpeg-7
-      {%- endif %}
-      - qemu: '>=2.3'
-      {% if grains['osarch'] == 'x86_64' %}
-      - qemu-x86
-      - qemu-ovmf-x86_64 # for UEFI
-      {% endif %}
-      - os-autoinst-swtpm
-      ## allow to emulate ppc on x86_64 as well
-      ## https://progress.opensuse.org/issues/163451
-      {% if grains['osarch'] == 'ppc64le' or grains['osarch'] == 'x86_64' %}
-      - qemu-ppc
-      - qemu-ipxe
-      - qemu-vgabios
-      {% endif %}
-      {% if grains['osarch'] == 'aarch64' %}
-      - qemu-arm
-      - qemu-uefi-aarch64 # Replaces ovmf from linaro
-      {% endif %}
-      - os-autoinst-distri-opensuse-deps
+    - pkgs:  # list maintained in openqa/worker_packages.sls
+      {%- for pkg in worker_packages %}
+      - {{ pkg }}{% if pkg in worker_package_versions %}: '{{ worker_package_versions[pkg] }}'{% endif %}
+      {%- endfor %}
 
 ## setup workers.ini based on info in workerconf pillar
 ## pillar must contain the following
