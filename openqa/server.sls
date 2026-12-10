@@ -349,6 +349,10 @@ postgresql-include_dir:
         max_parallel_workers = {{ grains['num_cpus'] }}
         max_parallel_workers_per_gather = {{ [(grains['num_cpus'] / 4) | int, 2] | max }}
 
+        # avoid errors during updates, see
+        # https://github.com/os-autoinst/openQA/blob/master/docs/Installing.md#postgresql-updates
+        shared_preload_libraries = 'plpgsql'
+
 
 /srv/PSQL/data/pg_hba.conf:
   file.append:
