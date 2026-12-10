@@ -332,6 +332,20 @@ btrfs-nocow:
     - onlyif: which btrfs && btrfs filesystem df /var/lib/openqa/cache
 
 {% set additional_linux_cmdline_args = pillar['workerconf'].get(grains['host'], {}).get('additional_linux_cmdline_args', '') %}
+{% if grains['osarch'] == 'x86_64' %}
+{%   set _cpu = grains.get('cpu_model', '') | lower %}
+{%   if 'intel' in _cpu %}
+{%     set nested_kvm_args = 'kvm.nested=1 kvm_intel.nested=1' %}
+{%   elif 'amd' in _cpu %}
+{%     set nested_kvm_args = 'kvm.nested=1 kvm_amd.nested=1' %}
+{%   else %}
+{%     set nested_kvm_args = 'kvm.nested=1 kvm_intel.nested=1 kvm_amd.nested=1' %}
+{%   endif %}
+{% elif grains['osarch'] == 'aarch64' %}
+{%   set nested_kvm_args = 'kvm-arm.mode=nested' %}
+{% else %}
+{%   set nested_kvm_args = '' %}
+{% endif %}
 grub-conf-terminal:
   file.replace:  # not using augeas here and below as it cannot handle the "+="-syntax used in kdump.sls
     - name: /etc/default/grub
@@ -343,7 +357,7 @@ grub-conf-cmdline:
   file.replace:
     - name: /etc/default/grub
     - pattern: '^GRUB_CMDLINE_LINUX_DEFAULT=.*$'
-    - repl: 'GRUB_CMDLINE_LINUX_DEFAULT="{{ ttyconsolearg }} nospec kvm.nested=1 kvm_intel.nested=1 kvm_amd.nested=1 kvm-arm.nested=1 nvme-core.multipath=0 {{ additional_linux_cmdline_args }}"'
+    - repl: 'GRUB_CMDLINE_LINUX_DEFAULT="{{ ttyconsolearg }} nospec {{ nested_kvm_args }} nvme-core.multipath=0 {{ additional_linux_cmdline_args }}"'
     - append_if_not_found: True
 
 grub-conf-serial-cmd:
