@@ -216,6 +216,10 @@ An example for such an entry can be found [here](https://gitlab.suse.de/openqa/s
 
 Our states will [ensure](https://gitlab.suse.de/openqa/salt-states-openqa/-/blob/master/openqa/auto-update.sh) this lock is in place and will take care of e.g. locking subsequent patches which would conflict with this salt managed lock.
 
+### Packages protected from removal by auto-update
+
+Before every `zypper patch` call `openqa/auto-update.sh` runs the same call with `--dry-run`. If zypper would remove a package matching one of the bash glob patterns in the script's `protected_packages` list (e.g. `openQA-worker`, `qemu` or `postgresql*-server`), the script fails without applying any patch and logs which packages are affected. Extend that list to protect further packages, and resolve such a failure manually, e.g. by locking the package or the conflicting patch.
+
 ### Handling and uploading large assets to OSD
 
 When uploading multi-gigabyte assets (such as QCOW2 images or ISOs) to OSD
