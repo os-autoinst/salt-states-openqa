@@ -51,6 +51,9 @@ https://gitlab.suse.de/openqa/openqa-trigger-from-ibs-plugin:
 # SLES 16.2 dev
 {{ scriptgen('SUSE:SLFO:Products:SLES:16.2:TEST') }}
 
+# SLES 16.1 Quarterly Updates
+{{ scriptgen('SUSE:SLFO:Products:SLES:16.1:TEST') }}
+
 # SLES 16.0 Quarterly Updates
 {{ scriptgen('SUSE:SLFO:Products:SLES:16.0:TEST') }}
 
