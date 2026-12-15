@@ -140,6 +140,17 @@ test-webui:
     - cat /etc/openqa/openqa.ini.d/*
     - grep -q "^include_dir = '/etc/postgresql/conf.d'" /srv/PSQL/data/postgresql.conf
     - grep -q "effective_cache_size =" /etc/postgresql/conf.d/50-openqa.conf
+    - test -x /etc/telegraf/scripts/salt_minions_up.sh
+    - grep -q 'salt_minions_up.sh' /etc/telegraf/telegraf.d/telegraf-webui.conf && echo "ok -- expected salt minion reachability collector"
+    - sh -n /etc/telegraf/scripts/salt_minions_up.sh
+    - printf '%s\n' '{"minions":["up.example","down.example"],"minions_rejected":["rejected.example"]}' > salt_minions_keys.json
+    - printf '%s\n' '{"up.example":true}' | jq -s -r --slurpfile keys salt_minions_keys.json -f /etc/telegraf/scripts/salt_minions_up.jq | tee salt_minions_up.out
+    - grep -qx 'salt_minions total=2i,unreachable=1i' salt_minions_up.out
+    - grep -qx 'salt_minion_reachable,minion=up.example value=1i' salt_minions_up.out
+    - grep -qx 'salt_minion_reachable,minion=down.example value=0i' salt_minions_up.out
+    - '! grep -q rejected.example salt_minions_up.out'
+    - '! printf "%s\n" "{}" | jq -s -r --slurpfile keys salt_minions_keys.json -f /etc/telegraf/scripts/salt_minions_up.jq'
+    - '! printf "%s\n" "{\"up.example\":true}" | jq -s -r --slurpfile keys /dev/null -f /etc/telegraf/scripts/salt_minions_up.jq'
 
 test-worker:
   <<: *test_setup
