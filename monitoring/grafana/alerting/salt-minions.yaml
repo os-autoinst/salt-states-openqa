@@ -25,6 +25,9 @@ groups:
                     - minion::tag
                   type: tag
                 - params:
+                    - host::tag
+                  type: tag
+                - params:
                     - "null"
                   type: fill
               interval: 5m
