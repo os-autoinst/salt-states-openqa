@@ -20,13 +20,14 @@ base:
     - ca-certificates
     - timezone_utc
     - openqa.postfix
+  'G@roles:salt-master':
+    - salt.master
   'G@needs_wireguard:True':
     - wireguard
-  'not G@roles:webui and not G@roles:worker':
+  'not G@roles:webui and not G@roles:worker and not G@roles:salt-master':
     - auto-upgrade
   'G@roles:webui':
-    - salt.master
-    - etc.master
+    - etc.webui
     - openqa.server
     - openqa.links
     - openqa.openqa-trigger-from-ibs
@@ -46,7 +47,7 @@ base:
     - openqa.openvswitch_boo1181418
     - openqa.dbus
     - openqa.recover-nfs
-  'G@roles:webui or G@roles:worker':
+  'G@roles:webui or G@roles:worker or G@roles:salt-master':
     - openqa.auto-update
   'openqaworker3.suse.de':
     - openqa.hacustombridges

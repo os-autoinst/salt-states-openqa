@@ -11,6 +11,7 @@ test: prepare
 	yamllint .gitlab-ci.yml
 	gitlab-ci-linter --gitlab-url https://gitlab.suse.de
 	/usr/sbin/gitlab-runner exec docker 'test-general'
+	/usr/sbin/gitlab-runner exec docker 'test-salt-master'
 	/usr/sbin/gitlab-runner exec docker 'test-webui'
 	/usr/sbin/gitlab-runner exec docker 'test-worker'
 	/usr/sbin/gitlab-runner exec docker 'test-monitor'

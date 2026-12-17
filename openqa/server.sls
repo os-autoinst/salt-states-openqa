@@ -24,7 +24,7 @@ server.packages:
       - rsync  # for rsyncd
       - logwarn
       - ripgrep # for https://github.com/os-autoinst/openqa-logwarn
-      - jq # for the salt minion reachability telegraf collector
+      - jq
 
 osd_fstab:
   file.managed:
@@ -277,27 +277,6 @@ openqa_user_ssh:
     - makedirs: True
     - require:
       - pkg: server.packages
-      - file: /etc/telegraf/scripts/salt_minions_up.sh
-
-/etc/telegraf/scripts/salt_minions_up.sh:
-  file.managed:
-    - source: salt://monitoring/telegraf/scripts/salt_minions_up.sh
-    - user: root
-    - group: root
-    - mode: "0755"
-    - makedirs: True
-    - require:
-      - pkg: server.packages
-      - file: /etc/telegraf/scripts/salt_minions_up.jq
-
-/etc/telegraf/scripts/salt_minions_up.jq:
-  file.managed:
-    - source: salt://monitoring/telegraf/scripts/salt_minions_up.jq
-    - user: root
-    - group: root
-    - mode: "0644"
-    - require:
-      - pkg: server.packages
 
 {%- if not grains.get('noservices', False) %}
 telegraf_sql_queries:
@@ -434,14 +413,6 @@ webserver_running:
       - file: /etc/nginx/conf.d/openqa-asset-config.inc
       - file: /etc/nginx/nginx.conf
 
-{%- endif %}
-
-{%- if not grains.get('noservices', False) %}
-salt-master.service:
-  service.running:
-    - enable: True
-    - watch:
-      - file: /etc/salt/master
 {%- endif %}
 
 /opt/git-sha-verify/:
@@ -642,42 +613,6 @@ fstrim.{{ type }}:
   service.dead:
     - enable: False
 {% endfor %}
-
-# salt-keys-check
-/usr/local/bin/salt-keys-check:
-  file.managed:
-    - source: salt://openqa/salt-keys-check.py
-    - user: root
-    - group: root
-    - mode: "0755"
-
-/etc/systemd/system/salt-keys-check.service:
-  file.managed:
-    - mode: "0644"
-    - contents: |
-        [Unit]
-        Description=Salt keys check
-        After=salt-master.service
-        Wants=salt-master.service
-        [Service]
-        Type=oneshot
-        ExecStart=/usr/local/bin/salt-keys-check
-
-/etc/systemd/system/salt-keys-check.timer:
-  file.managed:
-    - mode: "0644"
-    - contents: |
-        [Unit]
-        Description=Timer to enqueue salt keys check every day
-        [Timer]
-        OnCalendar=daily
-        Persistent=true
-        [Install]
-        WantedBy=timers.target
-
-salt-keys-check.timer:
-  service.running:
-    - enable: True
 {%- endif %}
 
 # Avoiding unintended connection failures with SO_REUSEPORT, see

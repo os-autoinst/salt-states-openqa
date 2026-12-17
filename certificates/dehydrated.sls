@@ -24,7 +24,7 @@ dehydrated.packages:
 
 /etc/dehydrated/config.d/{{ pillar['dehydrated']['config_script'] }}:
   file.managed:
-    - source: salt://etc/master/dehydrated/config.d/{{ pillar['dehydrated']['config_script'] }}
+    - source: salt://etc/webui/dehydrated/config.d/{{ pillar['dehydrated']['config_script'] }}
 /etc/dehydrated/domains.txt:
   file.managed:
 {%- if grains['fqdn'] in pillar['dehydrated']['hosts.txt'] %}

@@ -1,3 +1,6 @@
+{% import_yaml 'monitoring/grafana/webui_services.yaml' as webui_services %}
+{% import_yaml 'monitoring/grafana/saltmaster_services.yaml' as saltmaster_services %}
+
 {% set dashboard_template_folder = '/var/lib/grafana/dashboards' %}
 
 
@@ -8,9 +11,12 @@
 {% set manual_dashboardnames = ['webui.dashboard.json', 'failed_systemd_services.json', 'automatic_actions.json', 'job_age.json', 'openqa_jobs.json', 'status_overview.json', 'monitoring.json', 'maintenance_update_queue.json', 'agile.dashboard.json', 'sap_perf_gitlab_commits.json', 'sleperf_metrics.json', 'deploy_runtime.json', 'iam_metrics.json', 'binary_coverage.json'] %}
 {% set genericnames = salt['mine.get']('not G@roles:webui and not G@roles:worker', 'nodename', tgt_type='compound').values()|list %} #list names of all generic hosts
 {% set generic_dashboardnames = (genericnames | map('regex_replace', '^(.*)$', 'generic-\\1.json'))|list %} #we name our dashboards for generic hosts "generic-$nodename.json"
+{% set saltmasternames_list = salt['mine.get']('G@roles:salt-master', 'nodename', tgt_type='compound').values()|list %} #names of all dedicated salt-master hosts
+{% set saltmaster_dashboardnames = (saltmasternames_list | map('regex_replace', '^(.*)$', 'saltmaster-\\1.json'))|list %} #we name our dashboards "saltmaster-$nodename.json"
 {% set grafana_plugins = ['grafana-image-renderer', 'blackmirror1-singlestat-math-panel'] %}
-{% set preserved_dashboards = worker_dashboardnames + generic_dashboardnames + templated_dashboardnames + manual_dashboardnames %}
-{% set services_for_templated_dashboards = 'sshd openqa-gru openqa-webui openqa-livehandler openqa-scheduler openqa-websockets smb vsftpd telegraf salt-master salt-minion rsyncd postgresql postfix cron nginx' %}
+{% set preserved_dashboards = worker_dashboardnames + generic_dashboardnames + saltmaster_dashboardnames + templated_dashboardnames + manual_dashboardnames %}
+{% set services_for_templated_dashboards = webui_services.keys() | join(' ') %}
+{% set services_for_saltmaster_dashboards = saltmaster_services.keys() | join(' ') %}
 {% set provisioned_alerts = ['stacked-backlog-no-data.yaml', 'dashboard-automatic-actions.yaml', 'failed-systemd-services.yaml', 'dashboard-job-age.yaml', 'dashboard-monitoring.yaml', 'dashboard-openqa-jobs-test.yaml', 'dashboard-WebuiDb.yaml', 'inodes.yaml', 'http_response_codes.yaml', 'network-availability.yaml', 'deployment-run-time.yaml', 'bot-ng.yaml', 'salt-minions.yaml'] %}
 
 grafana:
@@ -192,6 +198,12 @@ dashboard-cleanup:
     - source: salt://monitoring/grafana/{{ templated_dashboardname }}.template
     - template: jinja
     - services: {{ services_for_templated_dashboards }}
+    - service_panel_ids: {{ webui_services | tojson }}
+    - host: openqa
+    - dashboard_uid: webuiSyS
+    - dashboard_title: Webui Systemd Services
+    - rule_uid_prefix: ''
+    - rule_uid_suffix: '_service_alert'
 
 {% set provisioned_alert = templated_dashboardname | replace(".json", ".yaml") %}
 /etc/grafana/provisioning/alerting/dashboard-{{ provisioned_alert }}:
@@ -199,6 +211,12 @@ dashboard-cleanup:
     - source: salt://monitoring/grafana/alerting/templates/{{ provisioned_alert }}.template
     - template: jinja
     - services: {{ services_for_templated_dashboards }}
+    - service_panel_ids: {{ webui_services | tojson }}
+    - host: openqa
+    - dashboard_uid: webuiSyS
+    - dashboard_title: Webui Systemd Services
+    - rule_uid_prefix: ''
+    - rule_uid_suffix: '_service_alert'
 {% do provisioned_alerts.append('dashboard-' + provisioned_alert) %}
 {% endfor %}
 
@@ -243,6 +261,38 @@ dashboard-cleanup:
     - generic_host: {{ genericname }}
     - host_interface: {{ host_interface }}
 {% do provisioned_alerts.append('dashboard-GD' + genericname + '.yaml') %}
+{% endfor %}
+
+#create dashboards and alerts for each dedicated salt-master host contained in the mine
+{% for saltmastername in saltmasternames_list %}
+{% set saltmaster_dashboard_uid = 'SM' ~ saltmastername %}
+{% set saltmaster_rule_uid_prefix = saltmaster_dashboard_uid ~ '-' %}
+{{ "/".join([dashboard_template_folder, "saltmaster-" + saltmastername + ".json"]) }}: #same as for manual dashboards too
+  file.managed:
+    - source: salt://monitoring/grafana/webui.services.json.template
+    - mode: "0644"
+    - template: jinja
+    - services: {{ services_for_saltmaster_dashboards }}
+    - service_panel_ids: {{ saltmaster_services | tojson }}
+    - host: {{ saltmastername }}
+    - dashboard_uid: {{ saltmaster_dashboard_uid }}
+    - dashboard_title: Salt Master Systemd Services for {{ saltmastername }}
+    - rule_uid_prefix: {{ saltmaster_rule_uid_prefix }}
+    - rule_uid_suffix: '_alert'
+
+/etc/grafana/provisioning/alerting/dashboard-{{ saltmaster_dashboard_uid }}.yaml:
+  file.managed:
+    - source: salt://monitoring/grafana/alerting/templates/webui.services.yaml.template
+    - mode: "0644"
+    - template: jinja
+    - services: {{ services_for_saltmaster_dashboards }}
+    - service_panel_ids: {{ saltmaster_services | tojson }}
+    - host: {{ saltmastername }}
+    - dashboard_uid: {{ saltmaster_dashboard_uid }}
+    - dashboard_title: Salt Master Systemd Services for {{ saltmastername }}
+    - rule_uid_prefix: {{ saltmaster_rule_uid_prefix }}
+    - rule_uid_suffix: '_alert'
+{% do provisioned_alerts.append('dashboard-' + saltmaster_dashboard_uid + '.yaml') %}
 {% endfor %}
 
 # remove all alerts which are not provisioned anymore

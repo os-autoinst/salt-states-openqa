@@ -57,17 +57,34 @@ clear exceptions, and does not require changes to GitLab roles or permissions.
 3. Set `/etc/salt/minion_id` and `/etc/hostname` to the FQDN and hostname
    respectively.
 4. Configure the salt minion to point to the master:
-    * Set the "master", e.g. `echo 'master: openqa.suse.de' > /etc/salt/minion.d/master.conf`
+    * Set the "master", e.g. `echo 'master: osd-salt-master.qe.prg2.suse.org' > /etc/salt/minion.d/master.conf`
 5. Configure the machine's role by putting e.g. `/etc/salt/grains` in
    `roles: worker` if applicable. By default with a role only generic states
-   will be applied.
+   will be applied. Use `roles: salt-master` for the dedicated Salt master and
+   `roles: webui` for the openQA web UI.
 6. If the machine has only one NVMe with its rootfs on it, or if we don't want salt to re-format the NVMEs (eg it's been done already during installation) set `format_nvme: False` in `/etc/salt/grains`.
 7. If it is an openQA worker, add its desired config to `workerconf.sls` in our Salt pillars.
 8. Invoke `systemctl enable --now salt-minion` and tail its logs to see what is happening
    `tail -f /var/log/salt/minion`.
-9. Invoke `sudo salt-key --accept=…` on the "master" (e.g. OSD).
+9. Invoke `sudo salt-key --accept=…` on the "master" (e.g. `osd-salt-master.qe.prg2.suse.org`).
 10. Run a command like `sudo salt -C 'G@nodename:… or G@nodename:…' -l error --state-output=changes state.apply`
    on the "master" until no failing salt states are remaining
+
+### Prepare the dedicated Salt master for deployments
+
+The deployment pipeline in `deploy.yml` runs from the Salt master and uses
+`ack` and `jq` during its `refresh` stage. That happens before the highstate
+applies `salt.master`, so a new or rebuilt master needs both tools installed
+before its first deployment:
+
+```sh
+sudo zypper install -y ack jq
+command -v ack && command -v jq
+```
+
+After the first highstate, `ack` is kept installed by the
+`salt-master-deploy-deps` state in `salt/master.sls` and `jq` by the
+`telegraf-salt-master-deps` state in `monitoring/telegraf.sls`.
 
 ### Clone repositories for using Salt locally
 For using Salt repositories locally, check them out and use commands from the
@@ -283,7 +300,7 @@ or checksum verification before deployment:
 - Moving to `factory/hdd/fixed/` or `factory/iso/fixed/` targets a separate bind
   mount on `/space-slow` (btrfs), which performs a cross-filesystem copy.
 - Files in `/var/lib/openqa/share/staging/` older than the retention period
-  configured in Salt (`etc/master/tmpfiles.d/openqa-staging.conf`) are
+  configured in Salt (`etc/webui/tmpfiles.d/openqa-staging.conf`) are
   automatically pruned by `systemd-tmpfiles`.
 
 ## Testing
@@ -556,6 +573,16 @@ which shows how to add additional variables to the command-line.
 
 ## Hints about using Grafana
 
+### Service dashboards and alert consistency
+The service lists and panel IDs used for the webui and dedicated salt-master
+dashboards are shared between telegraf and Grafana:
+
+* `monitoring/grafana/webui_services.yaml`
+* `monitoring/grafana/saltmaster_services.yaml`
+
+Keep existing panel IDs stable when adding or removing services; do not
+renumber entries. Gaps are allowed.
+
 ### Updating alert rules with the help of the Grafana web UI
 1. Find the alert rule you want to modify under "Alerting" -> "Alert rules"
 2. Click on "More" -> "Export" -> "With modifications"
@@ -604,17 +631,17 @@ In any case you need to restart Grafana (e.g.
 
 ### Removing stale provisioned alerts
 These steps show how to remove a stale provisioned alert for the example
-alert with the rule UID `saltmaster_service_alert`.
+alert with the rule UID `salt-master_service_alert`.
 
 1. Check whether the alert is actually not provisioned anymore, e.g. run:
    ```
-   grep -R 'saltmaster_service_alert' /etc/grafana/provisioning/alerting
+   grep -R 'salt-master_service_alert' /etc/grafana/provisioning/alerting
    ```
 2. Ensure that `grafana-server.service` has been restarted after the provisioning
    file was removed.
 3. If it is really a stale alert, remove it manually from the database:
    ```
-   RULE_UID=saltmaster_service_alert
+   RULE_UID=salt-master_service_alert
    sudo -u grafana sqlite3 /var/lib/grafana/grafana.db "
      delete from alert_rule where uid = '${RULE_UID}';
      delete from alert_rule_version where rule_uid = '${RULE_UID}';
@@ -624,7 +651,7 @@ alert with the rule UID `saltmaster_service_alert`.
    ```
 4. Check whether the alert is gone for good:
    ```
-   sudo -u grafana sqlite3 /var/lib/grafana/grafana.db '.dump' | grep 'saltmaster_service_alert'`
+   sudo -u grafana sqlite3 /var/lib/grafana/grafana.db '.dump' | grep 'salt-master_service_alert'`
    ```
 
 #### Further remarks

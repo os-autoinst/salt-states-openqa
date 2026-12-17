@@ -1,0 +1,20 @@
+# Services monitored on the webui host via telegraf procstat and shown on the
+# webui.services.json Grafana dashboard.
+#
+# The values are stable Grafana panel IDs. Keep existing IDs when adding or
+# removing services so alert panel references do not shift. Gaps are allowed.
+sshd: 1
+openqa-gru: 2
+openqa-webui: 3
+openqa-livehandler: 4
+openqa-scheduler: 5
+openqa-websockets: 6
+smb: 7
+vsftpd: 8
+telegraf: 9
+salt-minion: 11
+rsyncd: 12
+postgresql: 13
+postfix: 14
+cron: 15
+nginx: 16

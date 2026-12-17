@@ -1,0 +1,7 @@
+# Services monitored on the dedicated salt-master host via telegraf procstat
+# and shown on the saltmaster-<host>.json Grafana dashboard.
+#
+# The values are stable Grafana panel IDs. Keep existing IDs when adding or
+# removing services so alert panel references do not shift. Gaps are allowed.
+salt-master: 1
+salt-minion: 2
