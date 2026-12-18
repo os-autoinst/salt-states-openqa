@@ -498,6 +498,8 @@ git-clone-os-autoinst-scripts:
         User=geekotest
         WorkingDirectory=/opt
         ExecStart=/bin/bash -lc '/opt/git-sha-verify/checkout-latest-signed-commit /opt/os-autoinst-scripts git@github.com:os-autoinst/os-autoinst-scripts.git'
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/update-os-autoinst-scripts.timer:
   file.managed:
@@ -563,6 +565,8 @@ update-git-sha-verify.timer:
         ExecStart=/opt/git-sha-verify/checkout-latest-signed-commit /opt/openqa-logwarn/ https://github.com/os-autoinst/openqa-logwarn.git
         ExecStart=/opt/openqa-logwarn/pretty_logwarn logwarn_openqa_webui
         ExecStart=/opt/openqa-logwarn/pretty_logwarn logwarn_gru
+    - onchanges_in:
+      - systemd_daemon_reload
 
 logwarn.timer:
   service.running:
