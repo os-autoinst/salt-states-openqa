@@ -265,7 +265,7 @@ dashboard-cleanup:
 
 #create dashboards and alerts for each dedicated salt-master host contained in the mine
 {% for saltmastername in saltmasternames_list %}
-{% set saltmaster_dashboard_uid = 'SM' ~ saltmastername %}
+{% set saltmaster_dashboard_uid = ('SM' ~ saltmastername) if (('SM' ~ saltmastername) | length) <= 40 else (('SM' ~ saltmastername) | sha512)[:40] %}
 {% set saltmaster_rule_uid_prefix = saltmaster_dashboard_uid ~ '-' %}
 {{ "/".join([dashboard_template_folder, "saltmaster-" + saltmastername + ".json"]) }}: #same as for manual dashboards too
   file.managed:

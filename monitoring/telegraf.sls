@@ -1,3 +1,8 @@
+{%- set roles = grains.get('roles', []) or [] %}
+{%- if roles is string %}
+  {%- set roles = roles.replace(',', ' ').split() %}
+{%- endif %}
+
 telegraf.packages:
   pkg.installed:
     - refresh: False
@@ -17,7 +22,7 @@ telegraf.packages:
     - require:
       - pkg: telegraf.packages
 
-{%- if grains.get('roles', '') == 'salt-master' %}
+{%- if 'salt-master' in roles %}
 telegraf-salt-master-deps:
   pkg.installed:
     - refresh: False
@@ -70,7 +75,7 @@ telegraf:
     - enable: true
     - watch:
       - file: /etc/telegraf/telegraf.conf
-    {%- if grains.get('roles', '') in ['webui', 'worker', 'salt-master'] %}
+    {%- if 'webui' in roles or 'worker' in roles or 'salt-master' in roles %}
       - file: /etc/telegraf/telegraf.d/*
     {%- endif %}
 {%- endif %}
