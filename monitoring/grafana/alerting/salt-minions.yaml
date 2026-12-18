@@ -25,7 +25,10 @@ groups:
                     - minion::tag
                   type: tag
                 - params:
-                    - "null"
+                    - host::tag
+                  type: tag
+                - params:
+                    - "previous"
                   type: fill
               interval: 5m
               intervalMs: 300000
@@ -134,7 +137,7 @@ groups:
                     - host::tag
                   type: tag
                 - params:
-                    - "null"
+                    - "previous"
                   type: fill
               interval: 5m
               intervalMs: 300000
