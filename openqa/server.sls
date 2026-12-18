@@ -1,4 +1,5 @@
 include:
+ - systemd_reload
  - openqa.repos
  - openqa.journal
  - logrotate
@@ -91,6 +92,8 @@ osd_fstab:
     - mode: "0644"
     - source: salt://openqa/openqa-webui-unit-ordering.conf
     - makedirs: true
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/openqa-gru.service.d/30-openqa-hook-timeout.conf:
   file.managed:
@@ -100,6 +103,8 @@ osd_fstab:
     - makedirs: true
     - require:
       - pkg: server.packages
+    - onchanges_in:
+      - systemd_daemon_reload
 
 {%- if not grains.get('noservices', False) %}
 openqa-webui:
@@ -469,6 +474,8 @@ git-clone-os-autoinst-scripts:
         User=geekotest
         WorkingDirectory=/opt
         ExecStart=/bin/bash -lc '/opt/git-sha-verify/checkout-latest-signed-commit /opt/os-autoinst-scripts git@github.com:os-autoinst/os-autoinst-scripts.git'
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/update-os-autoinst-scripts.timer:
   file.managed:
@@ -481,6 +488,8 @@ git-clone-os-autoinst-scripts:
         Persistent=true
         [Install]
         WantedBy=timers.target
+    - onchanges_in:
+      - systemd_daemon_reload
 
 {%- if not grains.get('noservices', False) %}
 update-os-autoinst-scripts.timer:
@@ -497,6 +506,8 @@ update-os-autoinst-scripts.timer:
         Persistent=true
         [Install]
         WantedBy=timers.target
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/update-git-sha-verify.service:
   file.managed:
@@ -507,6 +518,8 @@ update-os-autoinst-scripts.timer:
         Type=exec
         User=geekotest
         ExecStart=/usr/bin/git -C /opt/git-sha-verify/ pull -q --rebase
+    - onchanges_in:
+      - systemd_daemon_reload
 
 update-git-sha-verify.timer:
   service.running:
@@ -522,6 +535,8 @@ update-git-sha-verify.timer:
         Persistent=true
         [Install]
         WantedBy=timers.target
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/logwarn.service:
   file.managed:
@@ -534,6 +549,8 @@ update-git-sha-verify.timer:
         ExecStart=/opt/git-sha-verify/checkout-latest-signed-commit /opt/openqa-logwarn/ https://github.com/os-autoinst/openqa-logwarn.git
         ExecStart=/opt/openqa-logwarn/pretty_logwarn logwarn_openqa_webui
         ExecStart=/opt/openqa-logwarn/pretty_logwarn logwarn_gru
+    - onchanges_in:
+      - systemd_daemon_reload
 
 logwarn.timer:
   service.running:
@@ -561,6 +578,8 @@ cron.service:
     - contents: |
         [Unit]
         RequiresMountsFor=/srv
+    - onchanges_in:
+      - systemd_daemon_reload
 
 # Explicitly mention our required mount points to avoid a non-booting machine
 # See https://progress.opensuse.org/issues/162356 for details
@@ -576,6 +595,8 @@ cron.service:
         RequiresMountsFor=/var/lib/openqa /var/lib/openqa/share
         Requires=var-lib-openqa-archive.automount var-lib-openqa-share-factory-hdd-fixed.automount var-lib-openqa-share-factory-iso-fixed.automount
         After=var-lib-openqa-archive.automount var-lib-openqa-share-factory-hdd-fixed.automount var-lib-openqa-share-factory-iso-fixed.automount
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/auditd.service.d/storage.conf:
   file.managed:
@@ -584,6 +605,8 @@ cron.service:
     - contents: |
         [Unit]
         RequiresMountsFor=/srv
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/rsyncd.conf:
   file.managed:
