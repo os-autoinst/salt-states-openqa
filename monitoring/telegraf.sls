@@ -1,3 +1,8 @@
+{%- set roles = grains.get('roles', []) or [] %}
+{%- if roles is string %}
+  {%- set roles = roles.replace(',', ' ').split() %}
+{%- endif %}
+
 telegraf.packages:
   pkg.installed:
     - refresh: False
@@ -17,6 +22,47 @@ telegraf.packages:
     - require:
       - pkg: telegraf.packages
 
+{%- if 'salt-master' in roles %}
+telegraf-salt-master-deps:
+  pkg.installed:
+    - refresh: False
+    - pkgs:
+      - jq # for the salt minion reachability telegraf collector
+
+/etc/telegraf/scripts/salt_minions_up.sh:
+  file.managed:
+    - source: salt://monitoring/telegraf/scripts/salt_minions_up.sh
+    - user: root
+    - group: root
+    - mode: "0755"
+    - makedirs: True
+    - require:
+      - pkg: telegraf-salt-master-deps
+
+/etc/telegraf/scripts/salt_minions_up.jq:
+  file.managed:
+    - source: salt://monitoring/telegraf/scripts/salt_minions_up.jq
+    - user: root
+    - group: root
+    - mode: "0644"
+    - makedirs: True
+    - require:
+      - pkg: telegraf-salt-master-deps
+
+/etc/telegraf/telegraf.d/telegraf-salt-master.conf:
+  file.managed:
+    - template: jinja
+    - source: salt://monitoring/telegraf/telegraf-salt-master.conf
+    - user: root
+    - group: root
+    - mode: "0600"
+    - makedirs: True
+    - require:
+      - pkg: telegraf.packages
+      - file: /etc/telegraf/scripts/salt_minions_up.sh
+      - file: /etc/telegraf/scripts/salt_minions_up.jq
+{%- endif %}
+
 /etc/systemd/system/telegraf.service:
   file.managed:
     - source: salt://monitoring/telegraf/telegraf.service
@@ -29,7 +75,7 @@ telegraf:
     - enable: true
     - watch:
       - file: /etc/telegraf/telegraf.conf
-    {%- if grains.get('roles', '') in ['webui', 'worker'] %}
+    {%- if 'webui' in roles or 'worker' in roles or 'salt-master' in roles %}
       - file: /etc/telegraf/telegraf.d/*
     {%- endif %}
 {%- endif %}

@@ -127,7 +127,7 @@
         },
         "overrides": []
       },
-      "id": {{ loop.index }},
+      "id": {{ service_panel_ids[service] }},
       "interval": "10s",
       "links": [],
       "options": {
@@ -187,7 +187,7 @@
             {
               "key": "host",
               "operator": "=",
-              "value": "openqa"
+              "value": "{{ host }}"
             },
             {
               "condition": "AND",
@@ -232,8 +232,8 @@
     ]
   },
   "timezone": "",
-  "title": "Webui Systemd Services",
-  "uid": "webuiSyS",
+  "title": "{{ dashboard_title }}",
+  "uid": "{{ dashboard_uid }}",
   "version": 12,
   "weekStart": ""
 }
