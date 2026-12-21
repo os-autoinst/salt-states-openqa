@@ -426,6 +426,14 @@ Changes provided in merge requests are tested with GitLab CI tests. These tests
 are using a set of test pillars found within this repository's subdirectory
 `t/pillar`.
 
+### CI Variables
+`SSH_KNOWN_HOSTS`: To add all available public SSH host keys for a trusted host that GitLab CI jobs can connect to via SSH, run:
+```sh
+ssh-keyscan -H <hostname_or_IP>
+```
+Paste the output into the **Value** field of the `SSH_KNOWN_HOSTS` CI/CD variable.
+An example of this is the salt-master host, whose SSH key is added to `SSH_KNOWN_HOSTS` CI variable.
+
 ## Linting
 
 Run `make check` to check YAML files (e.g. for duplicate keys).
