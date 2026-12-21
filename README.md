@@ -248,6 +248,10 @@ When uploading multi-gigabyte assets (such as QCOW2 images or ISOs) to OSD
   the root filesystem (`/dev/vda1`).
 - **/var/lib/openqa/share**: Backed by disk storage (`/assets`), which provides
   ample capacity for openQA assets.
+- **2 GiB per-file limit for regular users**: `/etc/security/limits.d/90-user-filesize.conf`
+  limits users in group `users` to 2 GiB per file to prevent accidental large copies.
+  Large asset transfers must run as `geekotest` (via `sudo`), which is exempted by
+  `/etc/security/limits.d/91-geekotest-filesize.conf`.
 
 #### Method 1: Direct remote streaming via rsync (Recommended)
 
@@ -274,7 +278,7 @@ SSH-accessible host, pull it directly on OSD as `geekotest`:
 
 ```sh
 # HTTP/HTTPS download
-sudo -u geekotest curl -fLC - --retry 3 -O --output-dir /var/lib/openqa/share/factory/hdd/ https://.../my_image.qcow2
+sudo -u geekotest curl --fail --location --continue-at - --retry 3 --output /var/lib/openqa/share/factory/hdd/my_image.qcow2 https://.../my_image.qcow2
 
 # Pull from remote SSH server
 sudo -H -u geekotest rsync -aHP --no-owner --no-group user@remote.host:/path/to/my_image.qcow2 /var/lib/openqa/share/factory/hdd/
@@ -287,7 +291,8 @@ or checksum verification before deployment:
 
 1. Copy the asset into `/var/lib/openqa/share/staging/` (mode 1777, located on `/assets`)
    as `geekotest` (e.g. using `sudo -u geekotest ...`), otherwise the directory's
-   sticky bit blocks `geekotest` from moving it later.
+   sticky bit blocks `geekotest` from moving it later and the 2 GiB user limit
+   aborts the copy.
 2. Move it to the final destination as `geekotest` and ensure readable permissions:
    ```sh
    sudo -u geekotest mv /var/lib/openqa/share/staging/my_image.qcow2 /var/lib/openqa/share/factory/hdd/
