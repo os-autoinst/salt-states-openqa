@@ -52,3 +52,8 @@ nfs-server:
   file.managed:
     - source: salt://etc/webui/limits.d/90-user-filesize.conf
     - makedirs: True
+
+/etc/security/limits.d/91-geekotest-filesize.conf:
+  file.managed:
+    - source: salt://etc/webui/limits.d/91-geekotest-filesize.conf
+    - makedirs: True

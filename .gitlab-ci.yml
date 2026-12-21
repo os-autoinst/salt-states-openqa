@@ -166,6 +166,8 @@ test-webui:
     - cat /etc/openqa/openqa.ini.d/*
     - grep -q "^include_dir = '/etc/postgresql/conf.d'" /srv/PSQL/data/postgresql.conf
     - grep -q "effective_cache_size =" /etc/postgresql/conf.d/50-openqa.conf
+    - grep -qx 'geekotest    hard    fsize    unlimited' /etc/security/limits.d/91-geekotest-filesize.conf
+    - grep -qx 'geekotest    soft    fsize    unlimited' /etc/security/limits.d/91-geekotest-filesize.conf
     # the salt minion reachability collector runs on the dedicated salt-master, not webui
     - '! grep -q "salt_minions_up.sh" /etc/telegraf/telegraf.d/telegraf-webui.conf'
 
