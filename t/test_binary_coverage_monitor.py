@@ -914,3 +914,58 @@ def test_images_skipped_when_previous_run_is_unavailable(tmp_path, capsys):
     lines = collect(cfg, fetch, now)
     assert not image_lines(lines)
     assert "no image data for job 6190943" in capsys.readouterr().err
+
+
+def test_failed_steps_from_details():
+    details = {
+        "job": {
+            "testresults": [
+                {
+                    "name": "a",
+                    "result": "failed",
+                    "details": [
+                        {"num": 1, "result": "ok"},
+                        {"num": 16, "result": "fail"},
+                    ],
+                },
+                {
+                    "name": "b",
+                    "result": "failed",
+                    "details": [{"num": 5, "result": "unknown"}],
+                },
+                {
+                    "name": "c",
+                    "result": "passed",
+                    "details": [{"num": 9, "result": "fail"}],
+                },
+            ]
+        }
+    }
+    assert monitor._failed_steps(details) == {"a": 16, "b": 5}
+
+
+def test_failure_points_link_new_failures(tmp_path):
+    good = good_job(6190943, "2026-08-29T23:18:59")
+    extra = good_job(6200000, "2026-08-30T10:00:00")
+    extra_details = load_json("details_6190943.json")
+    extra_details["job"]["testresults"].append(
+        {
+            "name": "synthetic_extra",
+            "result": "failed",
+            "details": [{"num": 7, "result": "fail"}],
+        }
+    )
+    aggregate = load("aggregate_6190943.html")
+    fetch = Fetcher()
+    fetch.add(JOBS_PATH, {"jobs": [good, extra]})
+    fetch.add_job(
+        good, load_json("details_6190943.json"), {"TEST_GIT_HASH": "a" * 40}, aggregate
+    )
+    fetch.add_job(extra, extra_details, {"TEST_GIT_HASH": "b" * 40}, aggregate)
+    now = monitor.parse_openqa_time("2026-08-30T11:00:00")
+    lines = collect(make_config(tmp_path), fetch, now)
+    failures = [x for x in lines if x.startswith("binary_coverage_failure,")]
+    assert len(failures) == 1
+    assert "module=synthetic_extra" in failures[0]
+    assert "job_id=6200000i" in failures[0]
+    assert "step=7i" in failures[0]
