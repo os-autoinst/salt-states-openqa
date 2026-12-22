@@ -52,7 +52,11 @@ jenkins_workflow_packages:
   git.latest:
     - name: https://github.com/os-autoinst/os-autoinst-scripts.git
     - target: /opt/os-autoinst-scripts
+    - depth: 1
+    - rev: master
+    - branch: master
     - force_reset: True
+    - force_fetch: True
 
 /usr/local/bin/update-jenkins-plugins:
   file.managed:
