@@ -1,4 +1,5 @@
 include:
+ - systemd_reload
  - openqa.repos
  - openqa.journal
  - logrotate
@@ -6,6 +7,7 @@ include:
 
 server.packages:
   pkg.installed:
+    - resolve_capabilities: True
     - refresh: False
     - retry:
         attempts: 5
@@ -21,6 +23,13 @@ server.packages:
       - postfix
       - cron
       - os-autoinst-scripts-deps  # for https://github.com/os-autoinst/os-autoinst-scripts
+      # dependencies of /opt/git-sha-verify/checkout_last_signed_commit.py
+      - git-core
+      - gpg2
+      - openssh-clients
+      - python3-GitPython
+      - python3-requests
+      - python3-python-gnupg
       - rsync  # for rsyncd
       - logwarn
       - ripgrep # for https://github.com/os-autoinst/openqa-logwarn
@@ -91,6 +100,8 @@ osd_fstab:
     - mode: "0644"
     - source: salt://openqa/openqa-webui-unit-ordering.conf
     - makedirs: true
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/openqa-gru.service.d/30-openqa-hook-timeout.conf:
   file.managed:
@@ -100,6 +111,8 @@ osd_fstab:
     - makedirs: true
     - require:
       - pkg: server.packages
+    - onchanges_in:
+      - systemd_daemon_reload
 
 {%- if not grains.get('noservices', False) %}
 openqa-webui:
@@ -431,17 +444,35 @@ gitconfig:
 # https://github.com/saltstack/salt/issues/55926
 git-sha-verify:
   cmd.run:
-    - name: git clone https://gitlab.suse.de/qe/git-sha-verify /opt/git-sha-verify/
+    - name: git clone https://gitlab.suse.de/qe/git-sha-verify-filtered /opt/git-sha-verify/
     - runas: geekotest
     - creates: /opt/git-sha-verify/.git/
     - require:
       - pkg: ca-certificates-suse
+      - pkg: server.packages
+
+git-sha-verify-origin:
+  git.config_set:
+    - name: remote.origin.url
+    - value: https://gitlab.suse.de/qe/git-sha-verify-filtered
+    - repo: /opt/git-sha-verify
+    - user: geekotest
+    - require:
+      - cmd: git-sha-verify
+
+git-sha-verify-migrate:
+  cmd.run:
+    - name: git -C /opt/git-sha-verify fetch origin && git -C /opt/git-sha-verify checkout -B main origin/main
+    - runas: geekotest
+    - creates: /opt/git-sha-verify/checkout_last_signed_commit.py
+    - require:
+      - git: git-sha-verify-origin
 
 /opt/os-autoinst-scripts/:
   file.directory:
     - user: geekotest
 
-# used by /opt/git-sha-verify/checkout-latest-signed-commit
+# used by /usr/bin/python3 /opt/git-sha-verify/checkout_last_signed_commit.py
 /var/lib/openqa/.gnupg/:
   file.directory:
     - user: geekotest
@@ -452,11 +483,39 @@ git-sha-verify:
 # https://github.com/saltstack/salt/issues/55926
 git-clone-os-autoinst-scripts:
   cmd.run:
-    - name: /opt/git-sha-verify/checkout-latest-signed-commit /opt/os-autoinst-scripts/ git@github.com:os-autoinst/os-autoinst-scripts.git
+    - name: /usr/bin/python3 /opt/git-sha-verify/checkout_last_signed_commit.py -t /opt/os-autoinst-scripts/ -u git@github.com:os-autoinst/os-autoinst-scripts.git -k ssh gpg -c
     - creates: /opt/os-autoinst-scripts/.git/
     - runas: geekotest
     - require:
       - cmd: git-sha-verify
+      - cmd: git-sha-verify-migrate
+      - pkg: server.packages
+
+os-autoinst-scripts-allowed-signers:
+  git.config_set:
+    - name: gpg.ssh.allowedSignersFile
+    - value: /opt/os-autoinst-scripts/.git/allowed_signers_file
+    - repo: /opt/os-autoinst-scripts
+    - user: geekotest
+    - require:
+      - cmd: git-clone-os-autoinst-scripts
+
+openqa-logwarn:
+  cmd.run:
+    - name: /usr/bin/python3 /opt/git-sha-verify/checkout_last_signed_commit.py -t /opt/openqa-logwarn/ -u https://github.com/os-autoinst/openqa-logwarn.git -k ssh gpg -c
+    - creates: /opt/openqa-logwarn/.git/
+    - require:
+      - cmd: git-sha-verify
+      - cmd: git-sha-verify-migrate
+      - pkg: server.packages
+
+openqa-logwarn-allowed-signers:
+  git.config_set:
+    - name: gpg.ssh.allowedSignersFile
+    - value: /opt/openqa-logwarn/.git/allowed_signers_file
+    - repo: /opt/openqa-logwarn
+    - require:
+      - cmd: openqa-logwarn
 
 # Reference: https://progress.opensuse.org/issues/191449
 /etc/systemd/system/update-os-autoinst-scripts.service:
@@ -468,7 +527,9 @@ git-clone-os-autoinst-scripts:
         Type=exec
         User=geekotest
         WorkingDirectory=/opt
-        ExecStart=/bin/bash -lc '/opt/git-sha-verify/checkout-latest-signed-commit /opt/os-autoinst-scripts git@github.com:os-autoinst/os-autoinst-scripts.git'
+        ExecStart=/usr/bin/python3 /opt/git-sha-verify/checkout_last_signed_commit.py -t /opt/os-autoinst-scripts/ -u git@github.com:os-autoinst/os-autoinst-scripts.git -k ssh gpg -c
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/update-os-autoinst-scripts.timer:
   file.managed:
@@ -481,6 +542,8 @@ git-clone-os-autoinst-scripts:
         Persistent=true
         [Install]
         WantedBy=timers.target
+    - onchanges_in:
+      - systemd_daemon_reload
 
 {%- if not grains.get('noservices', False) %}
 update-os-autoinst-scripts.timer:
@@ -497,6 +560,8 @@ update-os-autoinst-scripts.timer:
         Persistent=true
         [Install]
         WantedBy=timers.target
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/update-git-sha-verify.service:
   file.managed:
@@ -507,6 +572,8 @@ update-os-autoinst-scripts.timer:
         Type=exec
         User=geekotest
         ExecStart=/usr/bin/git -C /opt/git-sha-verify/ pull -q --rebase
+    - onchanges_in:
+      - systemd_daemon_reload
 
 update-git-sha-verify.timer:
   service.running:
@@ -522,6 +589,8 @@ update-git-sha-verify.timer:
         Persistent=true
         [Install]
         WantedBy=timers.target
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/logwarn.service:
   file.managed:
@@ -531,9 +600,11 @@ update-git-sha-verify.timer:
         [Service]
         Type=oneshot
         Environment=REPORTTO=osd-admins@suse.de
-        ExecStart=/opt/git-sha-verify/checkout-latest-signed-commit /opt/openqa-logwarn/ https://github.com/os-autoinst/openqa-logwarn.git
+        ExecStart=/usr/bin/python3 /opt/git-sha-verify/checkout_last_signed_commit.py -t /opt/openqa-logwarn/ -u https://github.com/os-autoinst/openqa-logwarn.git -k ssh gpg -c
         ExecStart=/opt/openqa-logwarn/pretty_logwarn logwarn_openqa_webui
         ExecStart=/opt/openqa-logwarn/pretty_logwarn logwarn_gru
+    - onchanges_in:
+      - systemd_daemon_reload
 
 logwarn.timer:
   service.running:
@@ -561,6 +632,8 @@ cron.service:
     - contents: |
         [Unit]
         RequiresMountsFor=/srv
+    - onchanges_in:
+      - systemd_daemon_reload
 
 # Explicitly mention our required mount points to avoid a non-booting machine
 # See https://progress.opensuse.org/issues/162356 for details
@@ -576,6 +649,8 @@ cron.service:
         RequiresMountsFor=/var/lib/openqa /var/lib/openqa/share
         Requires=var-lib-openqa-archive.automount var-lib-openqa-share-factory-hdd-fixed.automount var-lib-openqa-share-factory-iso-fixed.automount
         After=var-lib-openqa-archive.automount var-lib-openqa-share-factory-hdd-fixed.automount var-lib-openqa-share-factory-iso-fixed.automount
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/systemd/system/auditd.service.d/storage.conf:
   file.managed:
@@ -584,6 +659,8 @@ cron.service:
     - contents: |
         [Unit]
         RequiresMountsFor=/srv
+    - onchanges_in:
+      - systemd_daemon_reload
 
 /etc/rsyncd.conf:
   file.managed:
