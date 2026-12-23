@@ -220,6 +220,11 @@ test-jenkins:
   script:
     - "echo 'roles: jenkins' >> /etc/salt/grains"
     - $salt_call
+    - test "$(stat -c '%U:%G %a' /var/lib/jenkins/.config/osc)" = 'jenkins:jenkins 700'
+    - test "$(stat -c '%U:%G %a' /var/lib/jenkins/.config/osc/oscrc)" = 'jenkins:jenkins 600'
+    - grep -q '^user = os-autoinst-obs-workflow$' /var/lib/jenkins/.config/osc/oscrc
+    - grep -q '^\[https://api.suse.de\]$' /var/lib/jenkins/.config/osc/oscrc
+    - test "$(grep -c '^pass = test-osc-password$' /var/lib/jenkins/.config/osc/oscrc)" = 2
 
 test-libvirt:
   <<: *test_setup

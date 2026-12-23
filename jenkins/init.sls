@@ -1,5 +1,6 @@
 include:
   - openqa.repos
+  - jenkins.osc
 
 {% set latest_java = salt['cmd.run']("zypper --xmlout --no-refresh --non-interactive search --provides java-openjdk-headless | grep -oE 'name=\"java-[0-9]+-openjdk-headless\"' | cut -d'\"' -f2 | sort -V | tail -n 1", python_shell=True, ignore_retcode=True) | trim %}
 
