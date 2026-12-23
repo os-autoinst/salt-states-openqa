@@ -117,6 +117,14 @@ test-libvirt-mock:
     - "echo 'roles: libvirt' >> /etc/salt/grains"
     - $salt_call mock=True
 
+test-libvirt-drbd-mock:
+  <<: *test_setup
+  stage: test-static
+  script:
+    - "echo 'roles: libvirt' >> /etc/salt/grains"
+    - "echo 'drbd_cluster: True' >> /etc/salt/grains"
+    - $salt_call mock=True
+
 test-general-test:
   <<: *test_setup
   script: $salt_call test=True

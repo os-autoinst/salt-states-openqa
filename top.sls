@@ -83,6 +83,10 @@ base:
     - libvirt.storage
   'G@drbd_single_node:True':
     - libvirt.drbd_single_node
+  'G@drbd_systemd:True':
+    - libvirt.drbd_systemd
+  'G@drbd_cluster:True':
+    - libvirt.drbd_cluster
   'G@roles:libvirt_cleanup':
     - libvirt.cleanup
   'G@roles:netboot_server or G@roles:netboot_server_nue2':

@@ -1,0 +1,57 @@
+{%- set cluster = salt['pillar.get']('libvirt:drbd_cluster') -%}
+{%- set nodes = cluster['nodes'] -%}
+{%- set domains = cluster['domains'] -%}
+{%- set fence = salt['pillar.get']('libvirt:fence_ipmi') -%}
+{%- set fence_login = fence['login'] -%}
+{%- set preferred = nodes[0] -%}
+{%- for node in nodes %}
+node {{ loop.index }}: {{ node['name'] }}
+{%- endfor %}
+
+{% for node in nodes -%}
+{%- set peer = nodes[1] if loop.index0 == 0 else nodes[0] %}
+primitive st_{{ node['name'] }} stonith:fence_ipmilan \
+    params ip={{ node['fence_host'] }} login={{ fence_login }} password_script=/etc/pacemaker/fence-ipmi.sh lanplus=1 privlvl=administrator pcmk_host_list={{ node['name'] }}{% if loop.first %} pcmk_delay_base=10s{% endif %} \
+    op monitor interval=60s timeout=20s
+location st_{{ node['name'] }}_runs_on_{{ peer['name'] }} st_{{ node['name'] }} -inf: {{ node['name'] }}
+{% endfor %}
+
+primitive drbd_r0 ocf:linbit:drbd \
+    params drbd_resource=r0 \
+    op monitor interval=29s role=Promoted \
+    op monitor interval=31s role=Unpromoted
+clone ms_drbd_r0 drbd_r0 \
+    meta promotable=true promoted-max=1 promoted-node-max=1 clone-max=2 clone-node-max=1 notify=true
+location drbd_prefers_{{ preferred['name'] }} ms_drbd_r0 100: {{ preferred['name'] }}
+
+primitive fs_images Filesystem \
+    params device=/dev/drbd0 directory=/var/lib/libvirt/images fstype=btrfs options="subvol=libvirt,nodiscard" \
+    op monitor interval=20s timeout=40s \
+    op start timeout=60s \
+    op stop timeout=120s
+primitive fs_configs Filesystem \
+    params device=/dev/drbd0 directory=/etc/libvirt fstype=btrfs options="subvol=libvirt-configs,nodiscard" \
+    op monitor interval=20s timeout=40s \
+    op start timeout=60s \
+    op stop timeout=120s
+
+{% for domain in domains -%}
+{%- set vid = 'vm_' ~ (domain | replace('-', '_')) %}
+primitive {{ vid }} VirtualDomain \
+    params config=/etc/libvirt/qemu/{{ domain }}.xml hypervisor=qemu:///system force_stop=true \
+    op monitor interval=30s timeout=90s \
+    op start timeout=90s \
+    op stop timeout=300s
+{% endfor %}
+
+group g_vms fs_images fs_configs{% for domain in domains %} vm_{{ domain | replace('-', '_') }}{% endfor %}
+colocation col_vms_on_drbd inf: g_vms ms_drbd_r0:Promoted
+order ord_vms_after_drbd Mandatory: ms_drbd_r0:promote g_vms:start
+
+property cib-bootstrap-options: \
+    have-watchdog=false \
+    fencing-enabled=true \
+    fencing-timeout=120s \
+    no-quorum-policy=ignore \
+    cluster-infrastructure=corosync \
+    cluster-recheck-interval=5min
