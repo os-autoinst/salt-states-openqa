@@ -7,6 +7,7 @@ base:
     - network.sysconfig
     - salt.minion
     - sshd
+    - sshd.aiagent
     - sysctl
     - chrony
     - kdump
